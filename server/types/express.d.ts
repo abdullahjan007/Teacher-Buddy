@@ -1,5 +1,4 @@
-import "express-session";
-import { User } from "@shared/schema";
+import { User as UserSchema } from "@shared/schema";
 
 declare module "express-session" {
     interface SessionData {
@@ -9,9 +8,7 @@ declare module "express-session" {
 
 declare global {
     namespace Express {
-        interface Request {
-            user?: User;
-        }
+        interface User extends UserSchema { }
     }
 }
 

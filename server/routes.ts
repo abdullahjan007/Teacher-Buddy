@@ -3,7 +3,14 @@ import { type Server } from "http";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { storage } from "./storage";
-import { insertCalendarEventSchema, feedbackGenerateSchema } from "@shared/schema";
+import {
+  insertCalendarEventSchema,
+  feedbackGenerateSchema,
+  insertLessonSchema,
+  insertTaskSchema,
+  insertClassSchema,
+  insertTemplateSchema
+} from "@shared/schema";
 import OpenAI from "openai";
 import { registerAuthRoutes as registerEmailAuthRoutes } from "./auth/routes";
 import { registerStripeRoutes } from "./stripe/routes";
@@ -56,11 +63,12 @@ export async function registerRoutes(
       let events;
       if (startDate && endDate) {
         events = await storage.getCalendarEventsByDateRange(
+          req.user!.id,
           startDate as string,
           endDate as string
         );
       } else {
-        events = await storage.getCalendarEvents();
+        events = await storage.getCalendarEvents(req.user!.id);
       }
       res.json(events);
     } catch (error) {
@@ -86,7 +94,10 @@ export async function registerRoutes(
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const event = await storage.createCalendarEvent(parsed.data);
+      const event = await storage.createCalendarEvent({
+        ...parsed.data,
+        userId: req.user!.id
+      });
       res.status(201).json(event);
     } catch (error) {
       res.status(500).json({ error: "Failed to create event" });
@@ -114,6 +125,138 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete event" });
+    }
+  });
+
+  // Lessons API
+  app.get("/api/lessons", requireAuth, async (req, res) => {
+    try {
+      const lessons = await storage.getLessons(req.user!.id);
+      res.json(lessons);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch lessons" });
+    }
+  });
+
+  app.post("/api/lessons", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertLessonSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const lesson = await storage.createLesson({ ...parsed.data, userId: req.user!.id });
+      res.status(201).json(lesson);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create lesson" });
+    }
+  });
+
+  app.put("/api/lessons/:id", requireAuth, async (req, res) => {
+    try {
+      const lesson = await storage.updateLesson(req.params.id, req.body);
+      if (!lesson) return res.status(404).json({ error: "Lesson not found" });
+      res.json(lesson);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update lesson" });
+    }
+  });
+
+  app.delete("/api/lessons/:id", requireAuth, async (req, res) => {
+    try {
+      const deleted = await storage.deleteLesson(req.params.id);
+      if (!deleted) return res.status(404).json({ error: "Lesson not found" });
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete lesson" });
+    }
+  });
+
+  // Tasks API
+  app.get("/api/tasks", requireAuth, async (req, res) => {
+    try {
+      const tasks = await storage.getTasks(req.user!.id);
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tasks" });
+    }
+  });
+
+  app.post("/api/tasks", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertTaskSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const task = await storage.createTask({ ...parsed.data, userId: req.user!.id });
+      res.status(201).json(task);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create task" });
+    }
+  });
+
+  app.patch("/api/tasks/:id", requireAuth, async (req, res) => {
+    try {
+      const task = await storage.updateTask(req.params.id, req.body);
+      if (!task) return res.status(404).json({ error: "Task not found" });
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update task" });
+    }
+  });
+
+  app.delete("/api/tasks/:id", requireAuth, async (req, res) => {
+    try {
+      const deleted = await storage.deleteTask(req.params.id);
+      if (!deleted) return res.status(404).json({ error: "Task not found" });
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete task" });
+    }
+  });
+
+  // Classes API
+  app.get("/api/classes", requireAuth, async (req, res) => {
+    try {
+      const classes = await storage.getClasses(req.user!.id);
+      res.json(classes);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch classes" });
+    }
+  });
+
+  app.post("/api/classes", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertClassSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const classData = await storage.createClass({ ...parsed.data, userId: req.user!.id });
+      res.status(201).json(classData);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create class" });
+    }
+  });
+
+  // Templates API
+  app.get("/api/templates", requireAuth, async (req, res) => {
+    try {
+      const templates = await storage.getTemplates(req.user!.id);
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch templates" });
+    }
+  });
+
+  app.post("/api/templates", requireAuth, async (req, res) => {
+    try {
+      const parsed = insertTemplateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const template = await storage.createTemplate({ ...parsed.data, userId: req.user!.id });
+      res.status(201).json(template);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create template" });
     }
   });
 

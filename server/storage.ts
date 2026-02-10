@@ -1,6 +1,12 @@
 import {
+  users,
+  lessons,
+  tasks,
+  classes,
+  templates,
+  calendarEvents,
   type User,
-  type InsertUser,
+  type UpsertUser,
   type Lesson,
   type InsertLesson,
   type Task,
@@ -13,48 +19,199 @@ import {
   type InsertCalendarEvent,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, and, between } from "drizzle-orm";
 
 export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: UpsertUser): Promise<User>;
 
   // Lessons
-  getLessons(): Promise<Lesson[]>;
+  getLessons(userId: string): Promise<Lesson[]>;
   getLesson(id: string): Promise<Lesson | undefined>;
   createLesson(lesson: InsertLesson): Promise<Lesson>;
   updateLesson(id: string, lesson: Partial<InsertLesson>): Promise<Lesson | undefined>;
   deleteLesson(id: string): Promise<boolean>;
 
   // Tasks
-  getTasks(): Promise<Task[]>;
+  getTasks(userId: string): Promise<Task[]>;
   getTask(id: string): Promise<Task | undefined>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, task: Partial<InsertTask>): Promise<Task | undefined>;
   deleteTask(id: string): Promise<boolean>;
 
   // Classes
-  getClasses(): Promise<Class[]>;
+  getClasses(userId: string): Promise<Class[]>;
   getClass(id: string): Promise<Class | undefined>;
   createClass(classData: InsertClass): Promise<Class>;
   updateClass(id: string, classData: Partial<InsertClass>): Promise<Class | undefined>;
   deleteClass(id: string): Promise<boolean>;
 
   // Templates
-  getTemplates(): Promise<Template[]>;
+  getTemplates(userId: string): Promise<Template[]>;
   getTemplate(id: string): Promise<Template | undefined>;
   createTemplate(template: InsertTemplate): Promise<Template>;
   updateTemplate(id: string, template: Partial<InsertTemplate>): Promise<Template | undefined>;
   deleteTemplate(id: string): Promise<boolean>;
 
   // Calendar Events
-  getCalendarEvents(): Promise<CalendarEvent[]>;
+  getCalendarEvents(userId: string): Promise<CalendarEvent[]>;
   getCalendarEvent(id: string): Promise<CalendarEvent | undefined>;
-  getCalendarEventsByDateRange(startDate: string, endDate: string): Promise<CalendarEvent[]>;
+  getCalendarEventsByDateRange(userId: string, startDate: string, endDate: string): Promise<CalendarEvent[]>;
   createCalendarEvent(event: InsertCalendarEvent): Promise<CalendarEvent>;
   updateCalendarEvent(id: string, event: Partial<InsertCalendarEvent>): Promise<CalendarEvent | undefined>;
   deleteCalendarEvent(id: string): Promise<boolean>;
+}
+
+export class DbStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, username));
+    return user;
+  }
+
+  async createUser(insertUser: UpsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async getLessons(userId: string): Promise<Lesson[]> {
+    return db.select().from(lessons).where(eq(lessons.userId, userId));
+  }
+
+  async getLesson(id: string): Promise<Lesson | undefined> {
+    const [lesson] = await db.select().from(lessons).where(eq(lessons.id, id));
+    return lesson;
+  }
+
+  async createLesson(insertLesson: InsertLesson): Promise<Lesson> {
+    const [lesson] = await db.insert(lessons).values(insertLesson).returning();
+    return lesson;
+  }
+
+  async updateLesson(id: string, updates: Partial<InsertLesson>): Promise<Lesson | undefined> {
+    const [lesson] = await db.update(lessons).set(updates).where(eq(lessons.id, id)).returning();
+    return lesson;
+  }
+
+  async deleteLesson(id: string): Promise<boolean> {
+    const [deleted] = await db.delete(lessons).where(eq(lessons.id, id)).returning();
+    return !!deleted;
+  }
+
+  async getTasks(userId: string): Promise<Task[]> {
+    return db.select().from(tasks).where(eq(tasks.userId, userId));
+  }
+
+  async getTask(id: string): Promise<Task | undefined> {
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, id));
+    return task;
+  }
+
+  async createTask(insertTask: InsertTask): Promise<Task> {
+    const [task] = await db.insert(tasks).values(insertTask).returning();
+    return task;
+  }
+
+  async updateTask(id: string, updates: Partial<InsertTask>): Promise<Task | undefined> {
+    const [task] = await db.update(tasks).set(updates).where(eq(tasks.id, id)).returning();
+    return task;
+  }
+
+  async deleteTask(id: string): Promise<boolean> {
+    const [deleted] = await db.delete(tasks).where(eq(tasks.id, id)).returning();
+    return !!deleted;
+  }
+
+  async getClasses(userId: string): Promise<Class[]> {
+    return db.select().from(classes).where(eq(classes.userId, userId));
+  }
+
+  async getClass(id: string): Promise<Class | undefined> {
+    const [classData] = await db.select().from(classes).where(eq(classes.id, id));
+    return classData;
+  }
+
+  async createClass(insertClass: InsertClass): Promise<Class> {
+    const [classData] = await db.insert(classes).values(insertClass).returning();
+    return classData;
+  }
+
+  async updateClass(id: string, updates: Partial<InsertClass>): Promise<Class | undefined> {
+    const [classData] = await db.update(classes).set(updates).where(eq(classes.id, id)).returning();
+    return classData;
+  }
+
+  async deleteClass(id: string): Promise<boolean> {
+    const [deleted] = await db.delete(classes).where(eq(classes.id, id)).returning();
+    return !!deleted;
+  }
+
+  async getTemplates(userId: string): Promise<Template[]> {
+    return db.select().from(templates).where(eq(templates.userId, userId));
+  }
+
+  async getTemplate(id: string): Promise<Template | undefined> {
+    const [template] = await db.select().from(templates).where(eq(templates.id, id));
+    return template;
+  }
+
+  async createTemplate(insertTemplate: InsertTemplate): Promise<Template> {
+    const [template] = await db.insert(templates).values(insertTemplate).returning();
+    return template;
+  }
+
+  async updateTemplate(id: string, updates: Partial<InsertTemplate>): Promise<Template | undefined> {
+    const [template] = await db.update(templates).set(updates).where(eq(templates.id, id)).returning();
+    return template;
+  }
+
+  async deleteTemplate(id: string): Promise<boolean> {
+    const [deleted] = await db.delete(templates).where(eq(templates.id, id)).returning();
+    return !!deleted;
+  }
+
+  async getCalendarEvents(userId: string): Promise<CalendarEvent[]> {
+    return db.select().from(calendarEvents).where(eq(calendarEvents.userId, userId));
+  }
+
+  async getCalendarEvent(id: string): Promise<CalendarEvent | undefined> {
+    const [event] = await db.select().from(calendarEvents).where(eq(calendarEvents.id, id));
+    return event;
+  }
+
+  async getCalendarEventsByDateRange(userId: string, startDate: string, endDate: string): Promise<CalendarEvent[]> {
+    return db
+      .select()
+      .from(calendarEvents)
+      .where(
+        and(
+          eq(calendarEvents.userId, userId),
+          between(calendarEvents.date, startDate, endDate)
+        )
+      );
+  }
+
+  async createCalendarEvent(insertEvent: InsertCalendarEvent): Promise<CalendarEvent> {
+    const [event] = await db.insert(calendarEvents).values(insertEvent).returning();
+    return event;
+  }
+
+  async updateCalendarEvent(id: string, updates: Partial<InsertCalendarEvent>): Promise<CalendarEvent | undefined> {
+    const [event] = await db.update(calendarEvents).set(updates).where(eq(calendarEvents.id, id)).returning();
+    return event;
+  }
+
+  async deleteCalendarEvent(id: string): Promise<boolean> {
+    const [deleted] = await db.delete(calendarEvents).where(eq(calendarEvents.id, id)).returning();
+    return !!deleted;
+  }
 }
 
 export class MemStorage implements IStorage {
@@ -78,10 +235,12 @@ export class MemStorage implements IStorage {
   }
 
   private initializeSampleData() {
+    const userId = "sample-user";
     // Sample lessons
     const sampleLessons: Lesson[] = [
       {
         id: randomUUID(),
+        userId,
         title: "Introduction to Fractions",
         subject: "Mathematics",
         grade: "4",
@@ -93,6 +252,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         title: "The Water Cycle",
         subject: "Science",
         grade: "5",
@@ -104,6 +264,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         title: "Creative Writing: Story Beginnings",
         subject: "English",
         grade: "6",
@@ -121,6 +282,7 @@ export class MemStorage implements IStorage {
     const sampleTasks: Task[] = [
       {
         id: randomUUID(),
+        userId,
         title: "Grade math homework",
         description: "Grade and provide feedback on Chapter 5 homework assignments",
         priority: "high",
@@ -130,6 +292,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         title: "Prepare science lab materials",
         description: "Set up equipment for tomorrow's chemistry experiment",
         priority: "medium",
@@ -139,6 +302,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         title: "Update parent communication",
         description: "Send weekly newsletter to parents about upcoming events",
         priority: "medium",
@@ -148,6 +312,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         title: "Submit attendance reports",
         description: "Complete monthly attendance documentation",
         priority: "low",
@@ -163,6 +328,7 @@ export class MemStorage implements IStorage {
     const sampleClasses: Class[] = [
       {
         id: randomUUID(),
+        userId,
         name: "Period 1 - Algebra",
         subject: "Mathematics",
         grade: "8",
@@ -172,6 +338,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         name: "Period 3 - Biology",
         subject: "Science",
         grade: "9",
@@ -181,6 +348,7 @@ export class MemStorage implements IStorage {
       },
       {
         id: randomUUID(),
+        userId,
         name: "Period 5 - English Literature",
         subject: "English",
         grade: "10",
@@ -196,6 +364,7 @@ export class MemStorage implements IStorage {
     const sampleTemplates: Template[] = [
       {
         id: randomUUID(),
+        userId,
         name: "Parent-Teacher Conference Request",
         category: "parent",
         subject: "Request for Parent-Teacher Meeting",
@@ -215,6 +384,7 @@ Best regards,
       },
       {
         id: randomUUID(),
+        userId,
         name: "Late Assignment Reminder",
         category: "student",
         subject: "Reminder: Outstanding Assignment",
@@ -230,6 +400,7 @@ Let me know if you have any questions.
       },
       {
         id: randomUUID(),
+        userId,
         name: "Field Trip Permission",
         category: "admin",
         subject: "Field Trip Permission Form Request",
@@ -263,20 +434,37 @@ Thank you,
 
   async getUserByUsername(username: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
-      (user) => user.username === username
+      (user) => user.email === username
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser: UpsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = {
+      ...insertUser,
+      id,
+      password: insertUser.password ?? null,
+      firstName: insertUser.firstName ?? null,
+      lastName: insertUser.lastName ?? null,
+      profileImageUrl: insertUser.profileImageUrl ?? null,
+      stripeCustomerId: insertUser.stripeCustomerId ?? null,
+      stripeSubscriptionId: insertUser.stripeSubscriptionId ?? null,
+      subscriptionStatus: insertUser.subscriptionStatus ?? "trial",
+      subscriptionTier: insertUser.subscriptionTier ?? null,
+      trialStartDate: insertUser.trialStartDate ?? null,
+      trialEndDate: insertUser.trialEndDate ?? null,
+      isAdmin: insertUser.isAdmin ?? false,
+      createdAt: insertUser.createdAt ?? new Date(),
+      updatedAt: insertUser.updatedAt ?? new Date(),
+      lastLoginAt: insertUser.lastLoginAt ?? null,
+    };
     this.users.set(id, user);
     return user;
   }
 
   // Lesson methods
-  async getLessons(): Promise<Lesson[]> {
-    return Array.from(this.lessons.values());
+  async getLessons(userId: string): Promise<Lesson[]> {
+    return Array.from(this.lessons.values()).filter(l => l.userId === userId);
   }
 
   async getLesson(id: string): Promise<Lesson | undefined> {
@@ -311,8 +499,8 @@ Thank you,
   }
 
   // Task methods
-  async getTasks(): Promise<Task[]> {
-    return Array.from(this.tasks.values());
+  async getTasks(userId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(t => t.userId === userId);
   }
 
   async getTask(id: string): Promise<Task | undefined> {
@@ -350,8 +538,8 @@ Thank you,
   }
 
   // Class methods
-  async getClasses(): Promise<Class[]> {
-    return Array.from(this.classes.values());
+  async getClasses(userId: string): Promise<Class[]> {
+    return Array.from(this.classes.values()).filter(c => c.userId === userId);
   }
 
   async getClass(id: string): Promise<Class | undefined> {
@@ -387,8 +575,8 @@ Thank you,
   }
 
   // Template methods
-  async getTemplates(): Promise<Template[]> {
-    return Array.from(this.templates.values());
+  async getTemplates(userId: string): Promise<Template[]> {
+    return Array.from(this.templates.values()).filter(t => t.userId === userId);
   }
 
   async getTemplate(id: string): Promise<Template | undefined> {
@@ -418,17 +606,17 @@ Thank you,
   }
 
   // Calendar Event methods
-  async getCalendarEvents(): Promise<CalendarEvent[]> {
-    return Array.from(this.calendarEvents.values());
+  async getCalendarEvents(userId: string): Promise<CalendarEvent[]> {
+    return Array.from(this.calendarEvents.values()).filter(e => e.userId === userId);
   }
 
   async getCalendarEvent(id: string): Promise<CalendarEvent | undefined> {
     return this.calendarEvents.get(id);
   }
 
-  async getCalendarEventsByDateRange(startDate: string, endDate: string): Promise<CalendarEvent[]> {
+  async getCalendarEventsByDateRange(userId: string, startDate: string, endDate: string): Promise<CalendarEvent[]> {
     return Array.from(this.calendarEvents.values()).filter(event => {
-      return event.date >= startDate && event.date <= endDate;
+      return event.userId === userId && event.date >= startDate && event.date <= endDate;
     });
   }
 
@@ -463,4 +651,6 @@ Thank you,
   }
 }
 
-export const storage = new MemStorage();
+export const storage = process.env.DATABASE_URL
+  ? new DbStorage()
+  : new MemStorage();

@@ -17,7 +17,7 @@ COPY . .
 RUN npm run build
 
 # Prune devDependencies to keep the image small and speed up the second stage
-RUN npm prune --production
+# RUN npm prune --production
 
 # Verify build output exists
 RUN test -f dist/index.cjs || (echo "Build failed: dist/index.cjs not found" && exit 1)
@@ -33,6 +33,9 @@ RUN apk add --no-cache dumb-init
 # Copy package files and node_modules from builder
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
+# Copy application code and config for migrations
+COPY --from=builder /app/shared ./shared
+COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 # Copy built application from builder
 COPY --from=builder /app/dist ./dist
 
